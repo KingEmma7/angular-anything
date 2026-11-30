@@ -253,7 +253,7 @@ A port can pass by holding the recorded answers. `gate` looks for that when it i
 
 The DOM is compared as the browser means it, and the browser is asked for what it knows. No CSS is implemented a second time.
 
-- Comments are not compared. These marks of a framework are not either, each only on an element where the framework is proven: the attribute `ng-version` on an element that Angular created, the attribute `data-v-app` on an element that holds a Vue app, on a page where Blazor runs (`window.Blazor.start` is a function) the empty attributes `_bl_<number>` of element references and `b-<10 lowercase letters or digits>` of CSS isolation, and the custom properties `--blazor-load-percentage` and `--blazor-load-percentage-text` that Blazor sets on `<html>` while it loads (in the DOM and in computed styles), and on a page where Svelte runs (`window.__svelte.v` is a `Set`, which Svelte 5 sets unless `discloseVersion` is off) the classes `svelte-<hash>` of scoped styles, on a page with Solid hydration state (`window._$HY` is a non-null object, not an array) the `data-hk` attributes containing digit groups separated by hyphens, and inside an AngularJS app the classes `ng-scope`, `ng-isolate-scope`, `ng-binding`, `ng-pristine`, `ng-dirty`, `ng-touched`, `ng-untouched`, `ng-valid`, `ng-invalid`, `ng-pending`, `ng-empty`, `ng-not-empty`, `ng-submitted` and every class that starts with `ng-valid-` or `ng-invalid-`, plus the attributes described below. Angular's wrapper elements are described under "Choosing the selector of a component in the Angular port". An empty `class` attribute is left out on every element. Other marks are compared, for example the classes `ng-hide` and `ng-animate`, the `data-v-<hash>` attributes of scoped styles in Vue, and the `_ngcontent-*` and `_nghost-*` attributes of Angular's emulated view encapsulation. So give a component with styles `ViewEncapsulation.None`, or keep its styles in a global stylesheet.
+- Comments are not compared. These marks of a framework are not either, each only on an element where the framework is proven: the attribute `ng-version` on an element that Angular created, the attribute `data-v-app` on an element that holds a Vue app, on a page where Blazor runs (`window.Blazor.start` is a function) the empty attributes `_bl_<number>` of element references and `b-<10 lowercase letters or digits>` of CSS isolation, and the custom properties `--blazor-load-percentage` and `--blazor-load-percentage-text` that Blazor sets on `<html>` while it loads (in the DOM and in computed styles), and on a page where Svelte runs (`window.__svelte.v` is a `Set`, which Svelte 4 and 5 set unless `discloseVersion` is off) the classes `svelte-<hash>` of scoped styles, on a page with Solid hydration state (`window._$HY` is a non-null object, not an array) the `data-hk` attributes containing digit groups separated by hyphens, and inside an AngularJS app the classes `ng-scope`, `ng-isolate-scope`, `ng-binding`, `ng-pristine`, `ng-dirty`, `ng-touched`, `ng-untouched`, `ng-valid`, `ng-invalid`, `ng-pending`, `ng-empty`, `ng-not-empty`, `ng-submitted` and every class that starts with `ng-valid-` or `ng-invalid-`, plus the attributes described below. Angular's wrapper elements are described under "Choosing the selector of a component in the Angular port". An empty `class` attribute is left out on every element. Other marks are compared, for example the classes `ng-hide` and `ng-animate`, the `data-v-<hash>` attributes of scoped styles in Vue, and the `_ngcontent-*` and `_nghost-*` attributes of Angular's emulated view encapsulation. So give a component with styles `ViewEncapsulation.None`, or keep its styles in a global stylesheet.
 - Text. Adjacent text nodes are joined. Where the parent collapses whitespace (`white-space-collapse` is `collapse`), a run of space, tab and line break counts as one space. A space counts at the start or the end of a text where the browser renders it, or would on a wider line (`<span>a</span> <span>b</span>` is not `<span>a</span><span>b</span>`). It does not count at the start or the end of a block, next to a `br`, next to a block-level or out-of-flow element, after another space, or in whitespace between the items of a list, a table or a flex container. Where a line wraps is never the reason, so the same text gives the same DOM at every width. Which element is a block, an inline box or an atomic inline (an image, a button, an inline block) comes from `getComputedStyle`. Where the parent preserves whitespace (`pre`, `pre-wrap`, `break-spaces`) the text is compared as written. Under `pre-line` a line break counts as written, a run of spaces and tabs counts as one space, and spaces around a line break are removed. A no-break space is text.
 - The `style` attribute is compared as the declarations the browser parsed: each property with its value and priority, in no order. `color: red` and `color: red !important` differ, `color: red; margin: 0` and `margin: 0; color: red` do not. A declaration the browser dropped is not there. A colour in a property that accepts a single colour (`color`, `fill`, `border-top-color`, so also a `border` shorthand) compares as the colour the browser reads, so `red`, `#f00`, `rgb(255, 0, 0)` and `hsl(0 100% 50%)` are equal. The browser is asked through a canvas. `currentcolor`, a value with `var()`, a keyword such as `inherit` and a custom property stay as written. In `box-shadow`, `text-shadow`, `scrollbar-color` and a gradient a colour keyword and the same colour in numbers still differ. A `url()` is resolved against the base URL of the document and the origin of the page in it is replaced by `[page-origin]`, so `url(a.png)`, `url(./a.png)` and the absolute URL on the own origin are equal. A `url(#id)` stays as written, and so does text in a CSS string that only looks like a `url()`.
 - A `textarea` is compared by its value. Its text child is not part of the DOM.
@@ -326,19 +326,19 @@ A port that stores `7` where the original stores its random token passes: a stor
 The sample apps are in the repository. Run these from its root. You need Node 24 or newer and pnpm.
 
 ```sh
-pnpm install                            # the tool, the five fixtures and the three trial packages
+pnpm install                            # the tool, the six fixture packages and the three trial packages
 pnpm exec playwright install chromium   # the Chromium build that Playwright 1.65.1 expects
 pnpm aa doctor                          # checks Node, the Playwright version and Chromium
 pnpm fixtures:build                     # builds each fixture into fixtures/<name>/dist
 pnpm fixtures:build:blazor              # the Blazor fixture, needs the .NET 11 SDK
 pnpm fixtures:serve                     # serves the fixtures and the mock API
-pnpm fixtures:serve --only react        # serves one: react, vue, angularjs, angular, stub, blazor or svelte
+pnpm fixtures:serve --only svelte4      # serves one: react, vue, angularjs, angular, stub, blazor, svelte or svelte4
 pnpm typecheck
 pnpm test
 pnpm build                              # compiles src into dist, which the package ships (packing runs it)
 ```
 
-The fixture server listens on 127.0.0.1: React on port 4101, Vue on 4102, AngularJS on 4103, Angular on 4104, a stub page with an empty `<main>` on 4105, Blazor WebAssembly on 4106 and Svelte on 4107.
+The fixture server listens on 127.0.0.1: React on port 4101, Vue on 4102, AngularJS on 4103, Angular on 4104, a stub page with an empty `<main>` on 4105, Blazor WebAssembly on 4106, Svelte 5 on 4107 and Svelte 4 on 4108.
 
 With the fixtures built and served:
 
@@ -353,18 +353,18 @@ pnpm aa gate fixture --source react --url http://localhost:4104 --original-sourc
 pnpm aa drift fixture --source react --url http://localhost:4104 --original-url http://localhost:4101  # which side moved
 ```
 
-The sources are `react`, `vue` and `angularjs`. The seeded bugs are `double-event`, `missing-class`, `aria`, `text`, `request`, `storage`, `focus` and `style`.
+The Tasks sources are `react`, `vue`, `angularjs`, `blazor`, `svelte` (Svelte 5 with runes) and `svelte4` (Svelte 4). The seeded bugs are `double-event`, `missing-class`, `aria`, `text`, `request`, `storage`, `focus` and `style`.
 
 ## What exists so far
 
 - A pnpm workspace with one install for the tool, the fixtures and the trial packages.
 - `src/`, the CLI and the verifier. `doctor`, `record`, `replay`, `gate` and `drift` work.
 - `test/`, the unit tests and end-to-end tests that drive the CLI against small pages.
-- `fixtures/react`, `fixtures/vue`, `fixtures/angularjs`, `fixtures/blazor` and `fixtures/svelte`, the Tasks fixture written five times as an original, and `fixtures/angular`, its Angular port. The port misbehaves on purpose when the URL has `?bug=<name>`.
-- `fixtures/shared/fixture.css`, the one stylesheet that all four load.
+- `fixtures/react`, `fixtures/vue`, `fixtures/angularjs`, `fixtures/blazor`, `fixtures/svelte` and `fixtures/svelte4`, the six originals of the Tasks fixture, and `fixtures/angular`, its Angular port. The port misbehaves on purpose when the URL has `?bug=<name>`.
+- `fixtures/shared/fixture.css`, the stylesheet shared by the Tasks fixtures.
 - `fixtures/server.ts`, which serves the built fixtures and the mock API. `record` asks that API, `gate` and `replay` do not (see "The network tape").
 - `cases/fixture`, nineteen cases for the Tasks fixture.
-- `recordings/react`, `recordings/vue`, `recordings/angularjs`, `recordings/blazor` and `recordings/svelte`, the locked recordings of the five originals.
+- `recordings/react`, `recordings/vue`, `recordings/angularjs`, `recordings/blazor`, `recordings/svelte` and `recordings/svelte4`, the locked recordings of the six originals.
 - `trials/todomvc` and `trials/sonner`, the two trial ports (an original and its Angular port each), with `cases/todomvc`, `cases/sonner`, `recordings/todomvc-react` and `recordings/sonner-react`.
 
 ## Notes

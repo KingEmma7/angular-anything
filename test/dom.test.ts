@@ -41,7 +41,16 @@ const blazor = `
   document.getElementById('task-2').checked = true;
 </script>`;
 
-const svelte = `
+const svelte4 = `
+<style>.task.svelte-1qwa7ua { display: flex; }</style>
+<div id="root"><main class="app"><h1>Tasks</h1><form class="add" aria-label="Add task"><label for="new-task">New task</label><input id="new-task" name="title" type="text" required=""><button type="submit" class="btn btn-primary">Add</button></form><ul class="tasks" aria-label="Tasks"><li class="task svelte-1qwa7ua"><input type="checkbox" id="task-1"> <label for="task-1">Buy milk</label></li><li class="task is-done svelte-1qwa7ua"><input type="checkbox" id="task-2"> <label for="task-2">Write report</label></li></ul><p class="count" aria-live="polite">1 task left</p><section id="details" class="details" hidden=""><p>Tasks are stored in this browser.</p></section><div class="toast" role="status"></div></main></div>
+<script>
+  window.__svelte = { v: new Set(['4']) };
+  document.getElementById('new-task').value = 'Call mom';
+  document.getElementById('task-2').checked = true;
+</script>`;
+
+const svelte5 = `
 <div id="root"><main class="app"><h1>Tasks</h1><form class="add" aria-label="Add task"><label for="new-task">New task</label><input id="new-task" name="title" type="text" required=""><button type="submit" class="btn btn-primary">Add</button></form><ul class="tasks" aria-label="Tasks"><li class="task svelte-1av08xe"><input type="checkbox" id="task-1"><label for="task-1">Buy milk</label></li><!----><li class="task is-done svelte-1av08xe"><input type="checkbox" id="task-2"><label for="task-2">Write report</label></li><!----></ul><p class="count" aria-live="polite">1 task left</p><section id="details" class="details" hidden=""><p>Tasks are stored in this browser.</p></section><div class="toast" role="status"></div></main></div>
 <script>
   window.__svelte = { v: new Set(['5']) };
@@ -194,8 +203,8 @@ async function same(a: string, b: string): Promise<boolean> {
   }
 }
 
-test('the React, Vue, AngularJS, Angular, Blazor, Svelte and Solid flavors of one page have the same canonical DOM', async () => {
-  for (const [name, html] of Object.entries({ react, vue, angular, blazor, svelte, solid })) {
+test('the React, Vue, AngularJS, Angular, Blazor, Svelte 4, Svelte 5 and Solid flavors of one page have the same canonical DOM', async () => {
+  for (const [name, html] of Object.entries({ react, vue, angular, blazor, svelte4, svelte5, solid })) {
     assert.deepEqual(await dom(html), canonical, name);
   }
   assert.deepEqual(await dom('<div id="root"></div>', angularjs), canonical, 'angularjs');
@@ -207,7 +216,8 @@ test('a framework mark is dropped only where that framework is proven', async ()
   assert.notDeepEqual(await dom(unmarked(angular)), canonical, 'ng-version on an element that Angular did not bootstrap');
   assert.notDeepEqual(await dom(blazor.replace('window.Blazor', 'window.NotBlazor')), canonical, 'Blazor marks on a page without Blazor');
   assert.equal(await same('<p>x</p>', '<p b-fs6p22aebc="">x</p>'), false, 'Blazor scope attribute without Blazor');
-  assert.notDeepEqual(await dom(svelte.replace('window.__svelte', 'window.__notSvelte')), canonical, 'Svelte scope class on a page without Svelte');
+  assert.notDeepEqual(await dom(svelte4.replace("new Set(['4'])", "['4']")), canonical, 'Svelte 4 scope class without a version Set');
+  assert.notDeepEqual(await dom(svelte5.replace('window.__svelte', 'window.__notSvelte')), canonical, 'Svelte scope class on a page without Svelte');
   assert.equal(await same('<p>x</p>', '<p class="svelte-1av08xe">x</p>'), false, 'Svelte scope class without Svelte');
 
   assert.notDeepEqual(await dom(solid.replace('window._$HY', 'window.notHydrating')), canonical, 'Solid marks without its hydration global');

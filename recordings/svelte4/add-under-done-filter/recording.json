@@ -1,0 +1,16 @@
+{
+  "format": "angular-anything/recording@4",
+  "suite": "fixture",
+  "case": "add-under-done-filter",
+  "source": "svelte4",
+  "url": "http://localhost:4108/",
+  "steps": 5,
+  "frames": [
+    4,
+    4,
+    4,
+    4,
+    4
+  ],
+  "screenshotNoise": []
+}

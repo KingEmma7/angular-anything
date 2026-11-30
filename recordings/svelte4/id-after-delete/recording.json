@@ -1,0 +1,19 @@
+{
+  "format": "angular-anything/recording@4",
+  "suite": "fixture",
+  "case": "id-after-delete",
+  "source": "svelte4",
+  "url": "http://localhost:4108/",
+  "steps": 8,
+  "frames": [
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4
+  ],
+  "screenshotNoise": []
+}

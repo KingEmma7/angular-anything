@@ -1,0 +1,13 @@
+{
+  "format": "angular-anything/recording@4",
+  "suite": "fixture",
+  "case": "load-suggestions",
+  "source": "svelte4",
+  "url": "http://localhost:4108/",
+  "steps": 2,
+  "frames": [
+    4,
+    4
+  ],
+  "screenshotNoise": []
+}
