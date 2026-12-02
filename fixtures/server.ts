@@ -1,6 +1,8 @@
+import { once } from 'node:events';
 import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { extname, join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 
 const ports = { react: 4101, vue: 4102, angularjs: 4103, angular: 4104, stub: 4105, blazor: 4106, svelte: 4107, svelte4: 4108 };
@@ -30,8 +32,8 @@ const stubPage = `<!doctype html>
 
 const fixtures = import.meta.dirname;
 
-function serve(name: Name): void {
-  const server = createServer(async (request, response) => {
+function fixtureServer(name: Name) {
+  return createServer(async (request, response) => {
     const { pathname } = new URL(`http://localhost${request.url}`);
     const path = pathname === '/' ? '/index.html' : pathname;
     const route = `${request.method} ${path}`;
@@ -73,19 +75,58 @@ function serve(name: Name): void {
       .writeHead(200, { 'content-type': contentTypes[extname(path)] ?? 'application/octet-stream' })
       .end(body);
   });
+}
 
-  server.listen(ports[name], '127.0.0.1', () => {
-    console.log(`${name.padEnd(9)} http://localhost:${ports[name]}`);
+export async function startAngularFixture() {
+  const index = await readFile(join(fixtures, 'angular', 'dist', 'index.html')).catch((error: NodeJS.ErrnoException) => {
+    if (error.code === 'ENOENT' || error.code === 'ENOTDIR') {
+      throw new Error('Missing fixtures/angular/dist/index.html. Run pnpm fixtures:build first.');
+    }
+    throw error;
   });
+  const host = '127.0.0.1';
+  const url = `http://${host}:${ports.angular}`;
+  const server = fixtureServer('angular');
+  try {
+    await once(server.listen(ports.angular, host), 'listening');
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'EADDRINUSE') throw error;
+  }
+
+  const close = async () => {
+    if (server.listening) {
+      const closed = server[Symbol.asyncDispose]();
+      server.closeAllConnections();
+      await closed;
+    }
+  };
+  try {
+    const response = await fetch(url, { redirect: 'error', signal: AbortSignal.timeout(5000) });
+    if (response.status !== 200) {
+      await response.body?.cancel();
+      throw new Error(`GET / returned HTTP ${response.status}.`);
+    }
+    if (!index.equals(Buffer.from(await response.arrayBuffer()))) {
+      throw new Error('GET / must return the index from fixtures/angular/dist.');
+    }
+  } catch (error) {
+    await close();
+    throw new Error(`Cannot use the Angular fixture at ${url}: ${error instanceof Error ? error.message : error}`);
+  }
+  return { url, close };
 }
 
-const names = Object.keys(ports) as Name[];
-const { only } = parseArgs({ options: { only: { type: 'string' } } }).values;
-const selected = only === undefined ? names : names.filter((name) => name === only);
-
-if (selected.length === 0) {
-  console.error(`Unknown fixture "${only}". Use one of: ${names.join(', ')}.`);
-  process.exit(2);
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const names = Object.keys(ports) as Name[];
+  const { only } = parseArgs({ options: { only: { type: 'string' } } }).values;
+  const selected = only === undefined ? names : names.filter((name) => name === only);
+  if (selected.length === 0) {
+    console.error(`Unknown fixture "${only}". Use one of: ${names.join(', ')}.`);
+    process.exit(2);
+  }
+  for (const name of selected) {
+    fixtureServer(name).listen(ports[name], '127.0.0.1', () => {
+      console.log(`${name.padEnd(9)} http://localhost:${ports[name]}`);
+    });
+  }
 }
-
-for (const name of selected) serve(name);

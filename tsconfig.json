@@ -9,5 +9,5 @@
     "allowImportingTsExtensions": true,
     "skipLibCheck": true
   },
-  "include": ["src", "test", "fixtures/server.ts"]
+  "include": ["src", "test", "fixtures/server.ts", "fixtures/gate.ts"]
 }

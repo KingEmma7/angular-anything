@@ -331,6 +331,7 @@ pnpm install                            # the tool, the six fixture packages and
 pnpm exec playwright install chromium   # the Chromium build that Playwright 1.65.1 expects
 pnpm aa doctor                          # checks Node, the Playwright version and Chromium
 pnpm fixtures:build                     # builds each fixture into fixtures/<name>/dist
+pnpm fixtures:gate                      # gates the built Angular port against the Tasks recordings
 pnpm fixtures:build:blazor              # the Blazor fixture, needs the .NET 11 SDK
 pnpm fixtures:serve                     # serves the fixtures and the mock API
 pnpm fixtures:serve --only svelte4      # serves one: react, vue, angularjs, angular, stub, blazor, svelte or svelte4
@@ -340,6 +341,8 @@ pnpm build                              # compiles src into dist, which the pack
 ```
 
 The fixture server listens on 127.0.0.1: React on port 4101, Vue on 4102, AngularJS on 4103, Angular on 4104, a stub page with an empty `<main>` on 4105, Blazor WebAssembly on 4106, Svelte 5 on 4107 and Svelte 4 on 4108.
+
+`pnpm fixtures:gate` finds sources under `recordings/` with cases from the `fixture` suite. It starts the Angular fixture on port 4104 or reuses a server that returns the built Angular index. Each source must pass, and the gate must catch the `?bug=aria` mismatch on one source. The requests use the recordings' tapes, so the Blazor check needs no .NET build. The command writes its reports in a temporary directory and removes it when finished.
 
 With the fixtures built and served:
 

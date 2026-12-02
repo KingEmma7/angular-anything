@@ -25,7 +25,8 @@
     "test": "node --test \"test/**/*.test.ts\"",
     "fixtures:build": "pnpm -r run build",
     "fixtures:build:blazor": "dotnet publish fixtures/blazor -c Release -o fixtures/blazor/dist --nologo",
-    "fixtures:serve": "node fixtures/server.ts"
+    "fixtures:serve": "node fixtures/server.ts",
+    "fixtures:gate": "node fixtures/gate.ts"
   },
   "dependencies": {
     "playwright": "1.65.1"
