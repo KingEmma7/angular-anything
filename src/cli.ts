@@ -17,18 +17,20 @@ Options:
 Commands:
   doctor                                               Check Node, Playwright and Chromium
   record <suite> --source <name> --url <original-url>  Record the original
-  replay <suite> --source <name> --url <port-url> [--original-url <original-url>] [--redact]
+  replay <suite> --source <name> --url <port-url> [--original-url <original-url>] [--redact] [--case <id>]...
                                                        Replay against the port and write a report
-  gate   <suite> --source <name> --url <port-url> [--original-url <original-url>] [--redact]
+  gate   <suite> --source <name> --url <port-url> [--original-url <original-url>] [--redact] [--case <id>]...
          [--original-source <dir> --port-source <dir>]
                                                        Replay, check the lock, exit 1 on a mismatch
-  drift  <suite> --source <name> --url <port-url> --original-url <original-url>
+  drift  <suite> --source <name> --url <port-url> --original-url <original-url> [--case <id>]...
                                                        Gate both, say whether the original changed or the port regressed
 
 Cases are read from cases/<suite>, recordings are kept in recordings/<source>,
 reports are written to reports/<source>, all below the current directory.
 With --redact, replay and gate print and write shapes only (where, types, lengths, hashes),
 never recorded, typed or page values, and no screenshots.
+With --case <id>, given once for each case, only those cases of the suite run (replay, gate and drift).
+The whole suite is still read, and gate then skips the check for recordings without a case.
 With --original-source and --port-source, gate also fails a port whose source holds 3 or more
 recorded values that the original source does not hold, or names the recording files.
 A query in the url, such as ?bug=aria, is added to every page the cases open.
@@ -44,6 +46,7 @@ async function verify(command: 'record' | 'replay' | 'gate' | 'drift', args: str
       redact: { type: 'boolean' },
       'original-source': { type: 'string', multiple: true },
       'port-source': { type: 'string', multiple: true },
+      case: { type: 'string', multiple: true },
     } as const;
     if (command !== 'record') {
       for (const named of parseArgs({ args, options: flags, allowPositionals: true, strict: false }).values.source ?? []) {
@@ -57,6 +60,7 @@ async function verify(command: 'record' | 'replay' | 'gate' | 'drift', args: str
       if ((values[name]?.length ?? 0) > 1) throw new UsageError(`--${name} is given twice`);
     }
     if (command === 'record' && values['original-url']) throw new UsageError('record takes no --original-url');
+    if (command === 'record' && values.case) throw new UsageError('record takes no --case');
     if ((command === 'record' || command === 'drift') && values.redact) throw new UsageError(`${command} takes no --redact`);
     if (command === 'drift' && !values['original-url']) throw new UsageError('drift needs --original-url <original-url>');
     const [originalSource] = values['original-source'] ?? [];
@@ -87,7 +91,7 @@ async function verify(command: 'record' | 'replay' | 'gate' | 'drift', args: str
     const options = { root: process.cwd(), suite: positionals[0], source: checkName('source', source), url };
     if (command === 'record') return await record(options);
     const drift = command === 'drift';
-    return await replay({ ...options, gate: drift || command === 'gate', original, redact: values.redact, drift, sources });
+    return await replay({ ...options, gate: drift || command === 'gate', original, redact: values.redact, drift, sources, only: values.case });
   } catch (error) {
     const { code, message } = error as Error & { code?: string };
     if (error instanceof UsageError || code?.startsWith('ERR_PARSE_ARGS')) {
@@ -99,9 +103,30 @@ async function verify(command: 'record' | 'replay' | 'gate' | 'drift', args: str
   }
 }
 
-const [command, ...args] = process.argv.slice(2);
+const commands = ['doctor', 'record', 'replay', 'gate', 'drift'];
 
-switch (command) {
+function closest(name: string): string | undefined {
+  const distance = (a: string, b: string) => {
+    let row = Array.from({ length: b.length + 1 }, (_, at) => at);
+    for (let i = 1; i <= a.length; i++) {
+      const next = [i];
+      for (let j = 1; j <= b.length; j++) {
+        next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      }
+      row = next;
+    }
+    return row[b.length];
+  };
+  const [best] = commands.map((known) => ({ known, away: distance(name, known) })).sort((a, b) => a.away - b.away);
+  return best.away <= 2 ? best.known : undefined;
+}
+
+const [command, ...args] = process.argv.slice(2);
+// --help and -h after a command print the usage before any option is read, so a report stays in place.
+const wantsHelp = commands.includes(command) && args.slice(0, args.indexOf('--') < 0 ? args.length : args.indexOf('--')).some((arg) => arg === '--help' || arg === '-h');
+
+if (wantsHelp) console.log(usage);
+else switch (command) {
   case 'doctor':
     process.exitCode = await doctor();
     break;
@@ -121,7 +146,10 @@ switch (command) {
   case '-h':
     console.log(usage);
     break;
-  default:
-    console.error(usage);
+  default: {
+    const near = command === undefined ? undefined : closest(command);
+    const named = command === undefined ? '' : `unknown command ${JSON.stringify(command)}${near ? `, did you mean "${near}"?` : ''}\n\n`;
+    console.error(`${named}${usage}`);
     process.exitCode = 2;
+  }
 }
